@@ -205,6 +205,7 @@ button{cursor:pointer;border:none;background:none}
       <div class="field">
         <label data-i18n="lblPlaat">Nummerplaat(en)</label>
         <input type="text" id="fPlaat" placeholder="1-ABC-123, 2-XYZ-789">
+        <div data-i18n="hintPlaat" style="font-size:12px;color:var(--lbl4);margin-top:4px;line-height:1.35;">Meerdere? Scheid ze met een komma. Nog niet bekend? Laat leeg.</div>
       </div>
     </div>
     <div class="row2">
@@ -480,7 +481,7 @@ const T={
     lblEmail:'E-mailadres', phEmail:'naam@voorbeeld.be',
     lblTel:'Telefoonnummer', phTel:'+32 4...',
     lblID:'ID-kaart / paspoortnr.', phID:'mag ook bij aankomst',
-    lblPlaat:'Nummerplaat(en)',
+    lblPlaat:'Nummerplaat(en)', hintPlaat:'Meerdere? Scheid ze met een komma. Nog niet bekend? Laat leeg.',
     lblGeboorte:'Geboortedatum',
     lblNationaliteit:'Nationaliteit', phNationaliteit:'bv. Belgisch',
     lblWoonplaats:'Woonplaats', phWoonplaats:'Stad, land',
@@ -526,7 +527,7 @@ const T={
     toastCheckDates:'⚠️ Controleer je aankomst- en vertrekdatum', toastFillName:'⚠️ Vul je naam in', toastValidEmail:'⚠️ Vul een geldig e-mailadres in',
     toastAkkoord:'⚠️ Bevestig akkoord met verwerking van je gegevens', toastRobot:'⚠️ Bevestig even dat je geen robot bent',
     toastFotoConsentNeeded:'⚠️ Vink eerst aan dat je akkoord gaat met het bewaren van de foto', toastWait:'⚠️ Even geduld, controleer je gegevens nog eens',
-    toastAlreadySent:'⚠️ Je aanvraag werd al verstuurd', toastTeVeel:'⚠️ Er zijn net te veel aanvragen verstuurd — probeer het binnen een uur opnieuw of bel ons', toastSubmitError:'⚠️ Er ging iets mis bij het versturen — probeer opnieuw of bel ons',
+    toastAlreadySent:'⚠️ Je aanvraag werd al verstuurd', toastTeVeel:'⚠️ Er zijn net te veel aanvragen verstuurd — probeer het binnen een uur opnieuw of bel ons', toastSubmitError:'⚠️ Er ging iets mis bij het versturen — probeer opnieuw of bel ons', toastPersonenFout:'⚠️ Controleer het aantal personen',
     toastUploadFailed:'⚠️ Aanvraag opgeslagen, maar documenten uploaden mislukte. We sturen je een nieuwe uploadlink.',
     toastGastenSaveWarning:'⚠️ Aanvraag verzonden, maar er ging iets mis bij het opslaan van je registergegevens — we vullen dit manueel aan.',
     cookieText:'🍪 We gebruiken enkel <b style="color:#fff;">functionele cookies</b> die nodig zijn voor het reservatieformulier. Geen tracking of advertentiecookies. <a href="/privacy/" style="color:#34C759;text-decoration:underline;">Meer info</a>',
@@ -553,7 +554,7 @@ const T={
     lblEmail:'Adresse e-mail', phEmail:'nom@exemple.be',
     lblTel:'Numéro de téléphone', phTel:'+32 4...',
     lblID:"Carte d'identité / n° passeport", phID:"possible aussi à l'arrivée",
-    lblPlaat:"Plaque(s) d'immatriculation",
+    lblPlaat:"Plaque(s) d'immatriculation", hintPlaat:'Plusieurs ? S\u00e9parez-les par une virgule. Pas encore connue ? Laissez vide.',
     lblGeboorte:'Date de naissance',
     lblNationaliteit:'Nationalité', phNationaliteit:'ex. Belge',
     lblWoonplaats:'Domicile', phWoonplaats:'Ville, pays',
@@ -599,7 +600,7 @@ const T={
     toastCheckDates:'⚠️ Vérifiez vos dates d\'arrivée et de départ', toastFillName:'⚠️ Indiquez votre nom', toastValidEmail:'⚠️ Indiquez une adresse e-mail valide',
     toastAkkoord:'⚠️ Confirmez votre accord pour le traitement des données', toastRobot:'⚠️ Confirmez que vous n\'êtes pas un robot',
     toastFotoConsentNeeded:'⚠️ Cochez d\'abord votre accord pour conserver la photo', toastWait:'⚠️ Un instant, vérifiez encore vos données',
-    toastAlreadySent:'⚠️ Votre demande a déjà été envoyée', toastTeVeel:'⚠️ Trop de demandes envoyées récemment — réessayez dans une heure ou appelez-nous', toastSubmitError:'⚠️ Une erreur est survenue lors de l\'envoi — réessayez ou appelez-nous',
+    toastAlreadySent:'⚠️ Votre demande a déjà été envoyée', toastTeVeel:'⚠️ Trop de demandes envoyées récemment — réessayez dans une heure ou appelez-nous', toastSubmitError:'⚠️ Une erreur est survenue lors de l\'envoi — réessayez ou appelez-nous', toastPersonenFout:'⚠️ Vérifiez le nombre de personnes',
     toastUploadFailed:'⚠️ Demande enregistrée, mais le téléchargement des documents a échoué. Nous vous enverrons un nouveau lien.',
     toastGastenSaveWarning:'⚠️ Demande envoyée, mais l\'enregistrement de vos données de registre a échoué — nous les compléterons manuellement.',
     cookieText:'🍪 Nous utilisons uniquement des <b style="color:#fff;">cookies fonctionnels</b> nécessaires au formulaire de réservation. Pas de cookies de suivi ou publicitaires. <a href="/privacy/" style="color:#34C759;text-decoration:underline;">Plus d\'infos</a>',
@@ -626,7 +627,7 @@ const T={
     lblEmail:'Email address', phEmail:'name@example.com',
     lblTel:'Phone number', phTel:'+32 4...',
     lblID:'ID card / passport no.', phID:'can also be given on arrival',
-    lblPlaat:'License plate(s)',
+    lblPlaat:'License plate(s)', hintPlaat:'More than one? Separate them with a comma. Not known yet? Leave it empty.',
     lblGeboorte:'Date of birth',
     lblNationaliteit:'Nationality', phNationaliteit:'e.g. Belgian',
     lblWoonplaats:'City / country of residence', phWoonplaats:'City, country',
@@ -672,7 +673,7 @@ const T={
     toastCheckDates:'⚠️ Check your arrival and departure date', toastFillName:'⚠️ Enter your name', toastValidEmail:'⚠️ Enter a valid email address',
     toastAkkoord:'⚠️ Confirm consent to data processing', toastRobot:'⚠️ Please confirm you are not a robot',
     toastFotoConsentNeeded:'⚠️ First tick that you agree to storing the photo', toastWait:'⚠️ One moment, please check your details again',
-    toastAlreadySent:'⚠️ Your request was already sent', toastTeVeel:'⚠️ Too many requests were sent recently — try again within an hour or call us', toastSubmitError:'⚠️ Something went wrong while sending — try again or call us',
+    toastAlreadySent:'⚠️ Your request was already sent', toastTeVeel:'⚠️ Too many requests were sent recently — try again within an hour or call us', toastSubmitError:'⚠️ Something went wrong while sending — try again or call us', toastPersonenFout:'⚠️ Check the number of guests',
     toastUploadFailed:'⚠️ Request saved, but uploading documents failed. We\'ll send you a new upload link.',
     toastGastenSaveWarning:'⚠️ Request sent, but saving your register details failed — we\'ll complete this manually.',
     cookieText:'🍪 We only use <b style="color:#fff;">functional cookies</b> needed for the reservation form. No tracking or advertising cookies. <a href="/privacy/" style="color:#34C759;text-decoration:underline;">More info</a>',
@@ -1172,7 +1173,8 @@ async function submitForm(){
 
   if(nights<=0){ toast(tr('toastCheckDates')); return; }
   if(!naam){ toast(tr('toastFillName')); document.getElementById('fNaam').focus(); return; }
-  if(!email || !email.includes('@')){ toast(tr('toastValidEmail')); document.getElementById('fEmail').focus(); return; }
+  // Zelfde controle als de server (create-booking): punt na de @, geen spatie/komma.
+  if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)){ toast(tr('toastValidEmail')); document.getElementById('fEmail').focus(); return; }
   if(!state.akkoord){ toast(tr('toastAkkoord')); return; }
   if(window._turnstileOn && !getTurnstileToken()){ toast(tr('toastRobot')); return; }
 
@@ -1280,7 +1282,11 @@ async function submitForm(){
       btn.classList.remove('loading'); btn.textContent=tr('submitBtn');
       return;
     }
-    if(!cbRes.ok || !cb.ok) throw new Error(cb.error||('create-booking '+cbRes.status));
+    if(!cbRes.ok || !cb.ok){
+      // De server zegt welk veld niet klopt (naam/email/datum/personen) — toon die
+      // reden i.p.v. enkel "er ging iets mis" (28/11/2026: gast liep 3x vast).
+      const e=new Error(cb.error||('create-booking '+cbRes.status)); e.veld=cb.veld; throw e;
+    }
     // Dubbele inzending (zelfde idempotency_key) of honeypot: bevestigen
     // zonder verdere stappen.
     if(cb.dubbel || !cb.checkin_token){ _abandoned=false; showConfirm('—', fmt(totaalNow)); return; }
@@ -1315,7 +1321,14 @@ async function submitForm(){
     showConfirm(ogm, fmt(totaalNow));
   }catch(err){
     console.error(err);
-    toast(tr('toastSubmitError'));
+    // Mislukte poging: meteen opnieuw kunnen versturen (anders zou de 30s-blokkade
+    // ten onrechte "Je aanvraag werd al verstuurd" tonen).
+    _lastSubmitAt=0;
+    const veld=err&&err.veld;
+    const reden={naam:'toastFillName',email:'toastValidEmail',datum:'toastCheckDates',personen:'toastPersonenFout'}[veld];
+    toast(tr(reden||'toastSubmitError'));
+    if(veld==='email')document.getElementById('fEmail').focus();
+    if(veld==='naam')document.getElementById('fNaam').focus();
     btn.classList.remove('loading'); btn.textContent=tr('submitBtn');
   }
 }

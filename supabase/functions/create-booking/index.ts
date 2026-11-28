@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { zacht, emailGeldig, kentekensUit, notaMetRest } from './validatie.ts'
 
 const SUPABASE_URL         = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -22,8 +23,10 @@ const MAX_GASTEN                = 20
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
+// `veld` (naam | email | datum | personen | ander) laat het formulier de juiste,
+// vertaalde reden tonen i.p.v. enkel "er ging iets mis".
 class Weigering extends Error {
-  constructor(public code: string, msg: string, public status = 400) { super(msg) }
+  constructor(public code: string, msg: string, public status = 400, public veld = 'ander') { super(msg) }
 }
 
 async function hmacHex(key: string, data: string): Promise<string> {
@@ -33,24 +36,28 @@ async function hmacHex(key: string, data: string): Promise<string> {
   return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
-const tekst = (v: unknown, max: number, verplicht = false): string | null => {
+// Enkel voor VERPLICHTE velden (naam, e-mail). Optionele vrije tekst gaat via
+// zacht() uit validatie.ts: afkappen i.p.v. de hele aanvraag weigeren.
+const tekst = (v: unknown, max: number, verplicht = false, veld = 'ander'): string | null => {
   const s = v == null ? '' : String(v).trim()
-  if (!s) { if (verplicht) throw new Weigering('ongeldig', 'Verplicht veld ontbreekt'); return null }
-  if (s.length > max) throw new Weigering('ongeldig', 'Veld te lang')
+  if (!s) { if (verplicht) throw new Weigering('ongeldig', 'Verplicht veld ontbreekt', 400, veld); return null }
+  if (s.length > max) throw new Weigering('ongeldig', 'Veld te lang', 400, veld)
   return s
 }
 const geheel = (v: unknown, min: number, max: number): number => {
   const n = Number(v ?? 0)
-  if (!Number.isInteger(n) || n < min || n > max) throw new Weigering('ongeldig', 'Ongeldig aantal')
+  if (!Number.isInteger(n) || n < min || n > max) throw new Weigering('ongeldig', 'Ongeldig aantal', 400, 'personen')
   return n
 }
 const datum = (v: unknown, verplicht = false): string | null => {
   const s = v == null ? '' : String(v)
-  if (!s) { if (verplicht) throw new Weigering('ongeldig', 'Datum ontbreekt'); return null }
+  if (!s) { if (verplicht) throw new Weigering('ongeldig', 'Datum ontbreekt', 400, 'datum'); return null }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.parse(s + 'T00:00:00Z')))
-    throw new Weigering('ongeldig', 'Ongeldige datum')
+    throw new Weigering('ongeldig', 'Ongeldige datum', 400, 'datum')
   return s
 }
+// Geboortedatum is optioneel: een ongeldige waarde wordt genegeerd, de boeking blijft.
+const datumZacht = (v: unknown): string | null => { try { return datum(v) } catch { return null } }
 const uuid = (v: unknown): string => {
   const s = String(v ?? '')
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s))
@@ -88,9 +95,9 @@ Deno.serve(async (req) => {
 
     // 3. Validatie — dezelfde grenzen als de vroegere anon-RLS-policies,
     //    plus alles wat de server zelf moet bepalen (status, bron, bedrag).
-    const naam  = tekst(k.naam, 120, true)!
-    const email = tekst(k.email, 160, true)!
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Weigering('ongeldig', 'Ongeldig e-mailadres')
+    const naam  = tekst(k.naam, 120, true, 'naam')!
+    const email = tekst(k.email, 160, true, 'email')!
+    if (!emailGeldig(email)) throw new Weigering('ongeldig', 'Ongeldig e-mailadres', 400, 'email')
     // Sleutels worden door de server aangemaakt, niet uit de aanvraag
     // overgenomen. Enkel de idempotency_key komt van de browser: die moet
     // per paginabezoek stabiel zijn om dubbele inzendingen te herkennen.
@@ -102,26 +109,26 @@ Deno.serve(async (req) => {
     const klant = {
       id: clientId,
       naam, email,
-      telefoon: tekst(k.telefoon, 40),
-      id_nummer: tekst(k.id_nummer, 40),
-      nummerplaten: tekst(k.nummerplaten, 200),
-      geboortedatum: datum(k.geboortedatum),
-      nationaliteit: tekst(k.nationaliteit, 80),
-      woonplaats: tekst(k.woonplaats, 160),
+      telefoon: zacht(k.telefoon, 40),
+      id_nummer: zacht(k.id_nummer, 40),
+      nummerplaten: zacht(k.nummerplaten, 200),
+      geboortedatum: datumZacht(k.geboortedatum),
+      nationaliteit: zacht(k.nationaliteit, 80),
+      woonplaats: zacht(k.woonplaats, 160),
     }
 
     const aankomst = datum(b.aankomst, true)!
     const vertrek  = datum(b.vertrek, true)!
-    if (vertrek <= aankomst) throw new Weigering('ongeldig', 'Vertrek moet na aankomst liggen')
+    if (vertrek <= aankomst) throw new Weigering('ongeldig', 'Vertrek moet na aankomst liggen', 400, 'datum')
     const dA = dagenVanaf(aankomst)
-    if (dA < -7 || dA > 1095) throw new Weigering('ongeldig', 'Aankomstdatum buiten bereik')
-    if (dagenVanaf(vertrek) - dA > 365) throw new Weigering('ongeldig', 'Verblijf te lang')
+    if (dA < -7 || dA > 1095) throw new Weigering('ongeldig', 'Aankomstdatum buiten bereik', 400, 'datum')
+    if (dagenVanaf(vertrek) - dA > 365) throw new Weigering('ongeldig', 'Verblijf te lang', 400, 'datum')
 
     const volwassenen = geheel(b.volwassenen, 0, 60)
     const kinderen    = geheel(b.kinderen, 0, 60)
     const baby        = geheel(b.baby, 0, 60)
     const personen = volwassenen + kinderen + baby
-    if (personen < 1 || personen > 60) throw new Weigering('ongeldig', 'Ongeldig aantal personen')
+    if (personen < 1 || personen > 60) throw new Weigering('ongeldig', 'Ongeldig aantal personen', 400, 'personen')
 
     let extraTypeUnits: string | null = null
     if (b.extra_type_units != null && b.extra_type_units !== '') {
@@ -133,39 +140,46 @@ Deno.serve(async (req) => {
       extraTypeUnits = raw   // zelfde vorm als voorheen (string in jsonb), dashboard verwacht dat
     }
 
+    // Kentekens: nooit meer een reden om de aanvraag te weigeren. Wat geen kenteken
+    // lijkt, blijft in de notitie bewaard zodat Karen het ziet.
+    const kentekens = kentekensUit(k.nummerplaten)
+
     const boeking = {
       id: bookingId,
       client_id: klant.id,
       aankomst, vertrek,
       tenten: geheel(b.tenten, 0, 50),
       campers: geheel(b.campers, 0, 50),
-      verblijfstype: tekst(b.verblijfstype, 300),
+      verblijfstype: zacht(b.verblijfstype, 300),
       extra_type_units: extraTypeUnits,
       volwassenen, kinderen, baby,
       honden: geheel(b.honden, 0, 20),
       autos: geheel(b.autos, 0, 50),
       elektriciteit: !!b.elektriciteit,
-      nota: tekst(b.nota, 2000),
+      nota: notaMetRest(b.nota, kentekens.rest),
       // Door de server vastgelegd — nooit uit de aanvraag overgenomen:
       bron: 'website', status: 'aanvraag',
       checkin_token: checkinToken,
       idempotency_key: idemKey,
     }
 
-    const platen = String(k.nummerplaten ?? '').split(/[,;\n]/).map(p => p.trim()).filter(Boolean)
-    if (platen.length > 20 || platen.some(p => p.length > 15)) throw new Weigering('ongeldig', 'Ongeldige nummerplaten')
+    const platen = kentekens.platen
 
     const gastenIn = Array.isArray(body?.gasten) ? body.gasten : []
     if (gastenIn.length > MAX_GASTEN) throw new Weigering('ongeldig', 'Te veel gasten')
-    const gasten = gastenIn.map((g: any, i: number) => ({
-      booking_id: bookingId,
-      is_hoofdgast: i === 0,
-      naam: tekst(g?.naam, 120, true),
-      geboortedatum: i === 0 ? datum(g?.geboortedatum) : null,
-      nationaliteit: i === 0 ? tekst(g?.nationaliteit, 80) : null,
-      id_nummer: i === 0 ? tekst(g?.id_nummer, 40) : null,
-      id_consent: i === 0 ? !!g?.id_consent : false,
-    }))
+    // Een medereiziger zonder naam wordt overgeslagen (de boeking zelf blijft geldig).
+    const gasten = gastenIn
+      .map((g: any) => ({ g, naam: zacht(g?.naam, 120) }))
+      .filter((x: any) => x.naam)
+      .map((x: any, i: number) => ({
+        booking_id: bookingId,
+        is_hoofdgast: i === 0,
+        naam: x.naam,
+        geboortedatum: i === 0 ? datumZacht(x.g?.geboortedatum) : null,
+        nationaliteit: i === 0 ? zacht(x.g?.nationaliteit, 80) : null,
+        id_nummer: i === 0 ? zacht(x.g?.id_nummer, 40) : null,
+        id_consent: i === 0 ? !!x.g?.id_consent : false,
+      }))
 
     const richtprijs = Number(body?.richtprijs)
     const richtprijsTekst = Number.isFinite(richtprijs) && richtprijs >= 0 && richtprijs < 100000
@@ -239,7 +253,11 @@ Deno.serve(async (req) => {
     // (guest-upload). Het geeft enkel toegang tot deze ene, nieuwe boeking.
     return json({ ok: true, checkin_token: checkinToken })
   } catch (err) {
-    if (err instanceof Weigering) return json({ error: err.message, code: err.code }, err.status)
+    if (err instanceof Weigering) {
+      // Enkel de (vaste) reden en het veld - geen invoer, dus geen persoonsgegevens in de logs.
+      console.warn('create-booking weigering', err.code, err.veld, err.message)
+      return json({ error: err.message, code: err.code, veld: err.veld }, err.status)
+    }
     console.error('create-booking', err)
     return json({ error: 'Er ging iets mis bij het opslaan', code: 'serverfout' }, 500)
   }
